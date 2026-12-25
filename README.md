@@ -25,7 +25,7 @@
 ## 兼容性与安装
 
 - **宿主版本要求**：需 **Muse Launcher Android `v1.8.0-rc.1` 或更高版本**（支持 `muse.fuel.multi` 纯文字多账号旁聊快速通道）。
-- **安装方式**：从 [GitHub Releases](https://github.com/seekstars306/muse-plugin-liars-tavern/releases) 下载 `liars-tavern-v1.0.0-rc.1.zip`，在 Muse Launcher → 抽屉 → **扩展插件** → **导入本地包 (.zip)** 即可启动。
+- **安装方式**：从 [GitHub Releases](https://github.com/seekstars306/muse-plugin-liars-tavern/releases) 下载 `liars-tavern-v1.0.0.zip`，在 Muse Launcher → 抽屉 → **扩展插件** → **导入本地包 (.zip)** 即可启动。
 
 ## 打包校验
 

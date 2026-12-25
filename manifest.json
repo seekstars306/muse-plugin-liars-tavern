@@ -2,7 +2,7 @@
   "id": "liars-tavern",
   "name": "雾夜酒馆 · Q版3D轮盘",
   "nameEn": "Fog Tavern · Chibi 3D Roulette",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "bridgeVersion": 1,
   "platform": "multi",
   "entry": "index.html",
