@@ -766,7 +766,8 @@
       g.restore();
     }
 
-    const CARD_META = {
+    let currentLang = 'zh';
+    const CARD_META_ZH = {
       K: { pip: '♠K', name: '黑桃 K', col: '#111c2b', accent: '#254c82', badgeBg: '#fffdf7', draw: drawChibiSpadeKing },
       Q: { pip: '♥Q', name: '红心 Q', col: '#d11626', accent: '#b81d2c', badgeBg: '#fff9f8', draw: drawChibiHeartQueen },
       A: { pip: '♦A', name: '方片 A', col: '#d11626', accent: '#c2341b', badgeBg: '#fffaf4', draw: drawChibiDiamondAce },
@@ -774,6 +775,18 @@
       DEVIL: { pip: '😈魔', name: '恶魔单出', col: '#c40e16', accent: '#e03624', badgeBg: '#fff0ed', draw: drawChibiDevilCard },
       CHAOS: { pip: '⚡混', name: '混沌指枪', col: '#6a1bc4', accent: '#9947eb', badgeBg: '#f8f0ff', draw: drawChibiChaosCard }
     };
+    const CARD_META_EN = {
+      K: { pip: '♠K', name: 'SPADE K', col: '#111c2b', accent: '#254c82', badgeBg: '#fffdf7', draw: drawChibiSpadeKing },
+      Q: { pip: '♥Q', name: 'HEART Q', col: '#d11626', accent: '#b81d2c', badgeBg: '#fff9f8', draw: drawChibiHeartQueen },
+      A: { pip: '♦A', name: 'DIAMOND A', col: '#d11626', accent: '#c2341b', badgeBg: '#fffaf4', draw: drawChibiDiamondAce },
+      JOKER: { pip: '★JK', name: 'WILD JOKER', col: '#0a7353', accent: '#1d8a68', badgeBg: '#effff8', draw: drawChibiSkeletonJoker },
+      DEVIL: { pip: '😈DV', name: 'DEVIL CARD', col: '#c40e16', accent: '#e03624', badgeBg: '#fff0ed', draw: drawChibiDevilCard },
+      CHAOS: { pip: '⚡CH', name: 'CHAOS CARD', col: '#6a1bc4', accent: '#9947eb', badgeBg: '#f8f0ff', draw: drawChibiChaosCard }
+    };
+    function getCardMeta(code) {
+      const table = currentLang === 'en' ? CARD_META_EN : CARD_META_ZH;
+      return table[code] || table.K;
+    }
 
     function buildStylizedCardMaterial(code, isBack = false) {
       const c = document.createElement('canvas');
@@ -838,7 +851,7 @@
         g.lineTo(230, 314); g.closePath();
         g.fill(); g.stroke();
       } else {
-        const meta = CARD_META[code] || CARD_META.K;
+        const meta = getCardMeta(code);
 
         // Chunky Carved Wood Outer Card Frame + Golden Rim
         roundRectPath(g, 4, 4, 376, 568, 26);
@@ -877,10 +890,13 @@
         g.strokeStyle = meta.accent;
         g.stroke();
         g.fillStyle = meta.col;
-        g.font = '900 66px Georgia, "PingFang SC", "Microsoft YaHei", serif';
+        g.font = currentLang === 'en' && code !== 'K' && code !== 'Q' && code !== 'A'
+          ? '900 48px Georgia, "PingFang SC", "Microsoft YaHei", serif'
+          : '900 66px Georgia, "PingFang SC", "Microsoft YaHei", serif';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.fillText(meta.pip, 105, 73);
+        if (currentLang === 'en') g.fillText(meta.pip, 105, 73, 146);
+        else g.fillText(meta.pip, 105, 73);
 
         // Bottom Wooden Nameplate Ribbon (bold & crisp on small screens!)
         roundRectPath(g, 28, 466, 328, 72, 16);
@@ -890,8 +906,11 @@
         g.strokeStyle = '#f2c25a';
         g.stroke();
         g.fillStyle = '#fff9e6';
-        g.font = '900 38px "PingFang SC", "Microsoft YaHei", sans-serif';
-        g.fillText(meta.name, 192, 504);
+        g.font = currentLang === 'en'
+          ? '900 32px "PingFang SC", "Microsoft YaHei", sans-serif'
+          : '900 38px "PingFang SC", "Microsoft YaHei", sans-serif';
+        if (currentLang === 'en') g.fillText(meta.name, 192, 504, 304);
+        else g.fillText(meta.name, 192, 504);
 
         // Corner Brass Rivets
         [[36, 544], [348, 544]].forEach(([rx, ry]) => {
@@ -949,6 +968,25 @@
       return new THREE.MeshBasicMaterial({ map: sTex, transparent: true, fog: false, depthWrite: false });
     })();
 
+    function drawTruthSeal(canvas, code) {
+      const sg = canvas.getContext('2d');
+      sg.clearRect(0, 0, 128, 128);
+      sg.beginPath(); sg.arc(64, 64, 54, 0, Math.PI * 2);
+      const isDevil = code === 'DEVIL';
+      const isChaos = code === 'CHAOS';
+      sg.fillStyle = isDevil ? '#c41418' : (isChaos ? '#6c24bf' : '#128a5e');
+      sg.fill();
+      sg.lineWidth = 10;
+      sg.strokeStyle = isDevil ? '#ffc266' : (isChaos ? '#e8b0ff' : '#85ffd4');
+      sg.stroke();
+      sg.fillStyle = '#ffffff'; sg.font = '900 68px "PingFang SC", "Microsoft YaHei", sans-serif';
+      sg.textAlign = 'center'; sg.textBaseline = 'middle';
+      const glyph = currentLang === 'en'
+        ? (isDevil ? 'D' : (isChaos ? 'C' : 'T'))
+        : (isDevil ? '魔' : (isChaos ? '混' : '真'));
+      sg.fillText(glyph, 64, 68);
+    }
+
     function createCardMesh(code, isTruth = false) {
       const geo = new THREE.BoxGeometry(0.32, 0.48, 0.009);
       const frontMat = cardFaceMaterials[code] || cardFaceMaterials.K;
@@ -959,18 +997,7 @@
       if (isTruth || code === 'DEVIL' || code === 'CHAOS') {
         const sc = document.createElement('canvas');
         sc.width = 128; sc.height = 128;
-        const sg = sc.getContext('2d');
-        sg.beginPath(); sg.arc(64, 64, 54, 0, Math.PI * 2);
-        const isDevil = code === 'DEVIL';
-        const isChaos = code === 'CHAOS';
-        sg.fillStyle = isDevil ? '#c41418' : (isChaos ? '#6c24bf' : '#128a5e');
-        sg.fill();
-        sg.lineWidth = 10;
-        sg.strokeStyle = isDevil ? '#ffc266' : (isChaos ? '#e8b0ff' : '#85ffd4');
-        sg.stroke();
-        sg.fillStyle = '#ffffff'; sg.font = '900 68px "PingFang SC", "Microsoft YaHei", sans-serif';
-        sg.textAlign = 'center'; sg.textBaseline = 'middle';
-        sg.fillText(isDevil ? '魔' : (isChaos ? '混' : '真'), 64, 68);
+        drawTruthSeal(sc, code);
         const sTex = new THREE.CanvasTexture(sc);
         sTex.encoding = THREE.sRGBEncoding;
         sTex.anisotropy = Math.min(16, (renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 8);
@@ -979,9 +1006,33 @@
           new THREE.MeshBasicMaterial({ map: sTex, transparent: true, fog: false })
         );
         badge.position.set(0.112, 0.192, 0.008);
+        badge.userData.sealCode = code;
+        badge.userData.sealCanvas = sc;
+        badge.userData.sealTex = sTex;
         mesh.add(badge);
       }
       return mesh;
+    }
+
+    function setLang(lang) {
+      const next = lang === 'en' ? 'en' : 'zh';
+      if (next === currentLang) return;
+      currentLang = next;
+      ['K', 'Q', 'A', 'JOKER', 'DEVIL', 'CHAOS'].forEach((k) => {
+        const oldMat = cardFaceMaterials[k];
+        if (oldMat && oldMat.map) oldMat.map.dispose();
+        if (oldMat) oldMat.dispose();
+        cardFaceMaterials[k] = buildStylizedCardMaterial(k, false);
+      });
+      scene.traverse((obj) => {
+        if (obj.isMesh && obj.userData && obj.userData.cardCode && Array.isArray(obj.material) && obj.material.length === 6) {
+          obj.material[4] = cardFaceMaterials[obj.userData.cardCode] || cardFaceMaterials.K;
+        }
+        if (obj.userData && obj.userData.sealCanvas && obj.userData.sealTex) {
+          drawTruthSeal(obj.userData.sealCanvas, obj.userData.sealCode);
+          obj.userData.sealTex.needsUpdate = true;
+        }
+      });
     }
 
     /* ==================== Warm Cozy Stylized Tavern Lighting ==================== */
@@ -2883,6 +2934,7 @@
 
     return {
       supported: true,
+      setLang,
       setTargetCard,
       setPlayerHand,
       syncSelection,
